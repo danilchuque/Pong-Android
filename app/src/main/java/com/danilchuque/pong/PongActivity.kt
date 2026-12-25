@@ -251,7 +251,7 @@ private fun resetBall(game: GameState, w: Float, h: Float, towardPlayer: Boolean
     game.cpuTargetX = game.cpuX
     game.cpuVelocity = 0f
     game.cpuAimOffset = (Random.nextFloat() - 0.5f) * 0.23f * w * 0.75f
-    game.cpuThinkTimer = 0.28f
+    game.cpuThinkTimer = 0.14f
     game.pause = 0.65f
 }
 
