@@ -47,6 +47,7 @@ private data class GameState(
     var cpuTargetX: Float = 0f,
     var cpuThinkTimer: Float = 0f,
     var cpuAimOffset: Float = 0f,
+    var cpuVelocity: Float = 0f,
     var playerScore: Int = 0,
     var cpuScore: Int = 0,
     var started: Boolean = false,
@@ -79,7 +80,7 @@ private fun PongGame() {
             game.ballX = w / 2f
             game.ballY = h / 2f
             game.vx = 0f
-            game.vy = 380f * density
+            game.vy = 760f * density
             game.started = true
         }
         var last = 0L
@@ -93,22 +94,27 @@ private fun PongGame() {
                 } else {
                     val speed = sqrt(game.vx * game.vx + game.vy * game.vy)
 
-                    // The CPU only updates its read of the play once every 180 ms.
-                    // A small, changing aim error keeps it beatable even on clean shots.
+                    // The CPU reacts with a delay and keeps one imperfect aim offset
+                    // for the whole incoming shot. Its movement is acceleration-limited.
                     game.cpuThinkTimer -= dt
                     if (game.cpuThinkTimer <= 0f) {
-                        game.cpuThinkTimer = 0.18f
-                        val predicted = predictIntercept(game, w, topY, bottomY, ballR, paddleW)
-                        game.cpuAimOffset = (Random.nextFloat() - 0.5f) * paddleW * 0.34f
-                        game.cpuTargetX = if (game.vy < 0f) {
-                            predicted + game.cpuAimOffset
-                        } else {
-                            game.cpuX
+                        game.cpuThinkTimer = 0.28f
+                        if (game.vy < 0f) {
+                            val predicted = predictIntercept(game, w, topY, bottomY, ballR, paddleW)
+                            game.cpuTargetX = predicted + game.cpuAimOffset
                         }
                     }
-                    val cpuMax = 285f * density * dt
                     val cpuDiff = game.cpuTargetX - game.cpuX
-                    game.cpuX += cpuDiff.coerceIn(-cpuMax, cpuMax)
+                    val cpuDesiredVelocity = (cpuDiff * 1.35f).coerceIn(
+                        -175f * density, 175f * density
+                    )
+                    val cpuAcceleration = 520f * density * dt
+                    game.cpuVelocity += (cpuDesiredVelocity - game.cpuVelocity)
+                        .coerceIn(-cpuAcceleration, cpuAcceleration)
+                    if (abs(cpuDiff) < 2f * density && abs(game.cpuVelocity) < 8f * density) {
+                        game.cpuVelocity = 0f
+                    }
+                    game.cpuX += game.cpuVelocity * dt
                     game.cpuX = game.cpuX.coerceIn(paddleW / 2f, w - paddleW / 2f)
 
                     game.ballX += game.vx * dt
@@ -129,7 +135,7 @@ private fun PongGame() {
                         game.vy = abs(game.vy)
                         val offset = ((game.ballX - game.cpuX) / (paddleW / 2f)).coerceIn(-1f, 1f)
                         game.vx = offset * speed * 0.78f
-                        game.vy = max(abs(game.vy), 360f * density)
+                        game.vy = max(abs(game.vy), 700f * density)
                     }
 
                     if (game.vy > 0 && game.ballY + ballR >= bottomY &&
@@ -139,6 +145,8 @@ private fun PongGame() {
                         game.vy = -abs(game.vy)
                         val offset = ((game.ballX - game.playerX) / (paddleW / 2f)).coerceIn(-1f, 1f)
                         game.vx = offset * speed * 0.78f
+                        game.cpuAimOffset = (Random.nextFloat() - 0.5f) * paddleW * 1.9f
+                        game.cpuThinkTimer = 0.28f
                     }
 
                     if (game.ballY < -ballR) {
@@ -207,9 +215,11 @@ private fun resetBall(game: GameState, w: Float, h: Float, towardPlayer: Boolean
     game.ballX = w / 2f
     game.ballY = h / 2f
     game.vx = 0f
-    game.vy = if (towardPlayer) 380f * game.density else -380f * game.density
+    game.vy = if (towardPlayer) 760f * game.density else -760f * game.density
     game.cpuTargetX = game.cpuX
-    game.cpuThinkTimer = 0.18f
+    game.cpuVelocity = 0f
+    game.cpuAimOffset = (Random.nextFloat() - 0.5f) * 0.23f * w * 1.9f
+    game.cpuThinkTimer = 0.28f
     game.pause = 0.65f
 }
 
