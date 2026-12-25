@@ -18,20 +18,24 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.Paint
 import kotlinx.coroutines.isActive
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.sqrt
+import kotlin.random.Random
 
 class PongActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.BLACK
-        window.navigationBarColor = android.graphics.Color.BLACK
+        val chrome = android.graphics.Color.rgb(53, 56, 61)
+        window.statusBarColor = chrome
+        window.navigationBarColor = chrome
         window.decorView.systemUiVisibility = 0
         setContent { PongGame() }
     }
 }
+
+private val FieldColor = Color(0xFF35383D)
 
 private data class GameState(
     var ballX: Float = 0f,
@@ -40,6 +44,9 @@ private data class GameState(
     var vy: Float = 0f,
     var playerX: Float = 0f,
     var cpuX: Float = 0f,
+    var cpuTargetX: Float = 0f,
+    var cpuThinkTimer: Float = 0f,
+    var cpuAimOffset: Float = 0f,
     var playerScore: Int = 0,
     var cpuScore: Int = 0,
     var started: Boolean = false,
@@ -68,10 +75,11 @@ private fun PongGame() {
         if (!game.started) {
             game.playerX = w / 2f
             game.cpuX = w / 2f
+            game.cpuTargetX = w / 2f
             game.ballX = w / 2f
             game.ballY = h / 2f
             game.vx = 0f
-            game.vy = 255f * density
+            game.vy = 380f * density
             game.started = true
         }
         var last = 0L
@@ -83,11 +91,25 @@ private fun PongGame() {
                 if (game.pause > 0f) {
                     game.pause -= dt
                 } else {
-                    val speed = kotlin.math.sqrt(game.vx * game.vx + game.vy * game.vy)
-                    val targetX = predictIntercept(game, w, topY, bottomY, ballR, paddleW)
-                    val cpuMax = 485f * density * dt
-                    val cpuDiff = targetX - game.cpuX
+                    val speed = sqrt(game.vx * game.vx + game.vy * game.vy)
+
+                    // The CPU only updates its read of the play once every 180 ms.
+                    // A small, changing aim error keeps it beatable even on clean shots.
+                    game.cpuThinkTimer -= dt
+                    if (game.cpuThinkTimer <= 0f) {
+                        game.cpuThinkTimer = 0.18f
+                        val predicted = predictIntercept(game, w, topY, bottomY, ballR, paddleW)
+                        game.cpuAimOffset = (Random.nextFloat() - 0.5f) * paddleW * 0.34f
+                        game.cpuTargetX = if (game.vy < 0f) {
+                            predicted + game.cpuAimOffset
+                        } else {
+                            game.cpuX
+                        }
+                    }
+                    val cpuMax = 285f * density * dt
+                    val cpuDiff = game.cpuTargetX - game.cpuX
                     game.cpuX += cpuDiff.coerceIn(-cpuMax, cpuMax)
+                    game.cpuX = game.cpuX.coerceIn(paddleW / 2f, w - paddleW / 2f)
 
                     game.ballX += game.vx * dt
                     game.ballY += game.vy * dt
@@ -107,7 +129,7 @@ private fun PongGame() {
                         game.vy = abs(game.vy)
                         val offset = ((game.ballX - game.cpuX) / (paddleW / 2f)).coerceIn(-1f, 1f)
                         game.vx = offset * speed * 0.78f
-                        game.vy = max(abs(game.vy), 250f * density)
+                        game.vy = max(abs(game.vy), 360f * density)
                     }
 
                     if (game.vy > 0 && game.ballY + ballR >= bottomY &&
@@ -133,7 +155,7 @@ private fun PongGame() {
     }
 
     Box(
-        Modifier.fillMaxSize().background(Color.Black)
+        Modifier.fillMaxSize().background(FieldColor)
             .onSizeChanged { size ->
                 canvasWidth = size.width.toFloat()
                 canvasHeight = size.height.toFloat()
@@ -148,7 +170,6 @@ private fun PongGame() {
             }
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            // Reading this snapshot state invalidates the Canvas on every game tick.
             val frame = redraw
             val w = size.width
             val h = size.height
@@ -159,15 +180,15 @@ private fun PongGame() {
             val topY = inset + paddleH
             val bottomY = h - inset - paddleH
 
-            drawLine(Color(0xFF555555), Offset(1.dp.toPx(), 0f), Offset(1.dp.toPx(), h), 2.dp.toPx())
-            drawLine(Color(0xFF555555), Offset(w - 1.dp.toPx(), 0f), Offset(w - 1.dp.toPx(), h), 2.dp.toPx())
-            drawRoundRect(Color.White, Offset(game.cpuX - paddleW / 2f, inset), androidx.compose.ui.geometry.Size(paddleW, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
-            drawRoundRect(Color.White, Offset(game.playerX - paddleW / 2f, h - inset - paddleH), androidx.compose.ui.geometry.Size(paddleW, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
-            drawCircle(Color.White, ballR, Offset(game.ballX, game.ballY))
+            drawLine(Color(0xFF747980), Offset(1.dp.toPx(), 0f), Offset(1.dp.toPx(), h), 2.dp.toPx())
+            drawLine(Color(0xFF747980), Offset(w - 1.dp.toPx(), 0f), Offset(w - 1.dp.toPx(), h), 2.dp.toPx())
+            drawRoundRect(Color(0xFFF2F2F0), Offset(game.cpuX - paddleW / 2f, inset), androidx.compose.ui.geometry.Size(paddleW, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
+            drawRoundRect(Color(0xFFF2F2F0), Offset(game.playerX - paddleW / 2f, h - inset - paddleH), androidx.compose.ui.geometry.Size(paddleW, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
+            drawCircle(Color(0xFFFFFFFF), ballR, Offset(game.ballX, game.ballY))
 
             drawIntoCanvas { canvas ->
                 val paint = android.graphics.Paint().apply {
-                    color = android.graphics.Color.argb(105, 255, 255, 255)
+                    color = android.graphics.Color.argb(115, 245, 245, 245)
                     textAlign = android.graphics.Paint.Align.CENTER
                     textSize = 42.dp.toPx()
                     typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
@@ -186,7 +207,9 @@ private fun resetBall(game: GameState, w: Float, h: Float, towardPlayer: Boolean
     game.ballX = w / 2f
     game.ballY = h / 2f
     game.vx = 0f
-    game.vy = if (towardPlayer) 255f * game.density else -255f * game.density
+    game.vy = if (towardPlayer) 380f * game.density else -380f * game.density
+    game.cpuTargetX = game.cpuX
+    game.cpuThinkTimer = 0.18f
     game.pause = 0.65f
 }
 
@@ -203,4 +226,3 @@ private fun predictIntercept(
     val reflected = if (folded <= span) folded else 2f * span - folded
     return (ballRadius + reflected).coerceIn(paddleWidth / 2f, width - paddleWidth / 2f)
 }
-
