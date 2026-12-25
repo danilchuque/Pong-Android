@@ -62,7 +62,8 @@ private data class GameState(
     var cpuScore: Int = 0,
     var started: Boolean = false,
     var pause: Float = 0f,
-    var density: Float = 1f
+    var density: Float = 1f,
+    val flameParticles: MutableList<FlameParticle> = mutableListOf()
 )
 
 @Composable
@@ -167,7 +168,8 @@ private fun PongGame() {
                         resetBall(game, w, h, towardPlayer = true)
                     }
                 }
-                updateFlame(game, dt, ballR, game.pause <= 0f)\n                redraw++
+                updateFlame(game, dt, ballR, game.pause <= 0f)
+                redraw++
             }
         }
     }
