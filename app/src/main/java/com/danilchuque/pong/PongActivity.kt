@@ -12,18 +12,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.isActive
 import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.min
 
 class PongActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -143,6 +139,8 @@ private fun PongGame() {
             }
     ) {
         Canvas(Modifier.fillMaxSize()) {
+            // Reading this snapshot state invalidates the Canvas on every game tick.
+            val frame = redraw
             canvasWidth = size.width
             canvasHeight = size.height
             val w = size.width
@@ -156,10 +154,6 @@ private fun PongGame() {
 
             drawLine(Color(0xFF555555), Offset(1.dp.toPx(), 0f), Offset(1.dp.toPx(), h), 2.dp.toPx())
             drawLine(Color(0xFF555555), Offset(w - 1.dp.toPx(), 0f), Offset(w - 1.dp.toPx(), h), 2.dp.toPx())
-            drawLine(
-                Color(0x55FFFFFF), Offset(w / 2f, h * 0.12f), Offset(w / 2f, h * 0.88f),
-                1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 10.dp.toPx()))
-            )
             drawRoundRect(Color.White, Offset(game.cpuX - paddleW / 2f, inset), androidx.compose.ui.geometry.Size(paddleW, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
             drawRoundRect(Color.White, Offset(game.playerX - paddleW / 2f, h - inset - paddleH), androidx.compose.ui.geometry.Size(paddleW, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
             drawCircle(Color.White, ballR, Offset(game.ballX, game.ballY))
