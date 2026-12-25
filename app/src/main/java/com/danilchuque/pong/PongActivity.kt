@@ -37,6 +37,16 @@ class PongActivity : ComponentActivity() {
 
 private val FieldColor = Color(0xFF35383D)
 
+private data class FlameParticle(
+    var x: Float,
+    var y: Float,
+    var vx: Float,
+    var vy: Float,
+    var age: Float,
+    val lifetime: Float,
+    val size: Float
+)
+
 private data class GameState(
     var ballX: Float = 0f,
     var ballY: Float = 0f,
@@ -157,7 +167,7 @@ private fun PongGame() {
                         resetBall(game, w, h, towardPlayer = true)
                     }
                 }
-                redraw++
+                updateFlame(game, dt, ballR, game.pause <= 0f)\n                redraw++
             }
         }
     }
@@ -192,7 +202,29 @@ private fun PongGame() {
             drawLine(Color(0xFF747980), Offset(w - 1.dp.toPx(), 0f), Offset(w - 1.dp.toPx(), h), 2.dp.toPx())
             drawRoundRect(Color(0xFFF2F2F0), Offset(game.cpuX - paddleW / 2f, inset), androidx.compose.ui.geometry.Size(paddleW, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
             drawRoundRect(Color(0xFFF2F2F0), Offset(game.playerX - paddleW / 2f, h - inset - paddleH), androidx.compose.ui.geometry.Size(paddleW, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
-            drawCircle(Color(0xFFFFFFFF), ballR, Offset(game.ballX, game.ballY))
+            // Procedural fire trail: layered translucent particles, not a bitmap.
+            for (particle in game.flameParticles) {
+                val progress = (particle.age / particle.lifetime).coerceIn(0f, 1f)
+                val fade = (1f - progress) * (1f - progress)
+                val radius = particle.size * (1f - progress * 0.78f)
+                val center = Offset(particle.x, particle.y)
+                val flameColor = when {
+                    progress < 0.22f -> Color(0xFFFFF4B0)
+                    progress < 0.55f -> Color(0xFFFFA000)
+                    else -> Color(0xFFE53900)
+                }
+                drawCircle(Color(0xFFFF3D00).copy(alpha = fade * 0.22f), radius * 2.0f, center)
+                drawCircle(flameColor.copy(alpha = fade * 0.9f), radius, center)
+                if (progress < 0.35f) {
+                    drawCircle(Color(0xFFFFF8D8).copy(alpha = fade * 0.72f), radius * 0.38f, center)
+                }
+            }
+
+            // Hot core and orange halo around the ball.
+            drawCircle(Color(0xFFFF3D00).copy(alpha = 0.38f), ballR * 2.8f, Offset(game.ballX, game.ballY))
+            drawCircle(Color(0xFFFF8F00).copy(alpha = 0.75f), ballR * 1.65f, Offset(game.ballX, game.ballY))
+            drawCircle(Color(0xFFFFF2B0), ballR * 0.92f, Offset(game.ballX, game.ballY))
+            drawCircle(Color(0xFFFFFFFF), ballR * 0.48f, Offset(game.ballX, game.ballY))
 
             drawIntoCanvas { canvas ->
                 val paint = android.graphics.Paint().apply {
@@ -235,4 +267,49 @@ private fun predictIntercept(
     val folded = ((raw - ballRadius) % (2f * span) + 2f * span) % (2f * span)
     val reflected = if (folded <= span) folded else 2f * span - folded
     return (ballRadius + reflected).coerceIn(paddleWidth / 2f, width - paddleWidth / 2f)
+}
+
+
+private fun updateFlame(game: GameState, dt: Float, ballRadius: Float, emit: Boolean) {
+    val speed = sqrt(game.vx * game.vx + game.vy * game.vy)
+    if (emit && speed > 1f) {
+        val nx = game.vx / speed
+        val ny = game.vy / speed
+        repeat(3) {
+            val backwardSpeed = (35f + Random.nextFloat() * 85f) * game.density
+            val sidewaysSpeed = (Random.nextFloat() - 0.5f) * 110f * game.density
+            val spread = (Random.nextFloat() - 0.5f) * 0.7f
+            val backX = -nx * backwardSpeed - ny * sidewaysSpeed
+            val backY = -ny * backwardSpeed + nx * sidewaysSpeed
+            game.flameParticles.add(
+                FlameParticle(
+                    x = game.ballX - nx * ballRadius * 0.65f + spread * ballRadius,
+                    y = game.ballY - ny * ballRadius * 0.65f + spread * ballRadius,
+                    vx = backX,
+                    vy = backY - 12f * game.density,
+                    age = 0f,
+                    lifetime = 0.24f + Random.nextFloat() * 0.24f,
+                    size = (3f + Random.nextFloat() * 5f) * game.density
+                )
+            )
+        }
+    }
+
+    val iterator = game.flameParticles.iterator()
+    while (iterator.hasNext()) {
+        val p = iterator.next()
+        p.age += dt
+        if (p.age >= p.lifetime) {
+            iterator.remove()
+        } else {
+            // Drag and small turbulence make the trail curl and break up naturally.
+            p.vx *= (1f - 2.8f * dt).coerceAtLeast(0f)
+            p.vy *= (1f - 2.8f * dt).coerceAtLeast(0f)
+            p.vx += (Random.nextFloat() - 0.5f) * 34f * game.density * dt
+            p.vy -= 24f * game.density * dt
+            p.x += p.vx * dt
+            p.y += p.vy * dt
+        }
+    }
+    while (game.flameParticles.size > 110) game.flameParticles.removeAt(0)
 }
