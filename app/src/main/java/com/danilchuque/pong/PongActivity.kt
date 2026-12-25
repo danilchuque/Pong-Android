@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.text.android.InternalPlatformTextApi
 import kotlinx.coroutines.isActive
 import kotlin.math.abs
 import kotlin.math.max
