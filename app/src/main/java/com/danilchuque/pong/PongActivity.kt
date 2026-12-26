@@ -35,7 +35,7 @@ class PongActivity : ComponentActivity() {
     }
 }
 
-private val FieldColor = Color(0xFF17191C)
+private val FieldColor = Color(0xFF202124)
 
 private data class FlameParticle(
     var x: Float,
@@ -109,7 +109,7 @@ private fun PongGame() {
                     // for the whole incoming shot. Its movement is acceleration-limited.
                     game.cpuThinkTimer -= dt
                     if (game.cpuThinkTimer <= 0f) {
-                        game.cpuThinkTimer = 0.08f
+                        game.cpuThinkTimer = 0.075f
                         if (game.vy < 0f) {
                             val predicted = predictIntercept(game, w, topY, bottomY, ballR, paddleW)
                             game.cpuTargetX = predicted + game.cpuAimOffset
@@ -119,9 +119,9 @@ private fun PongGame() {
                     }
                     val cpuDiff = game.cpuTargetX - game.cpuX
                     val cpuDesiredVelocity = (cpuDiff * 2.35f).coerceIn(
-                        -335f * density, 335f * density
+                        -375f * density, 375f * density
                     )
-                    val cpuAcceleration = 1450f * density * dt
+                    val cpuAcceleration = 1650f * density * dt
                     game.cpuVelocity += (cpuDesiredVelocity - game.cpuVelocity)
                         .coerceIn(-cpuAcceleration, cpuAcceleration)
                     if (abs(cpuDiff) < 2f * density && abs(game.cpuVelocity) < 8f * density) {
@@ -158,7 +158,7 @@ private fun PongGame() {
                         game.vy = -abs(game.vy)
                         val offset = ((game.ballX - game.playerX) / (paddleW / 2f)).coerceIn(-1f, 1f)
                         game.vx = offset * speed * 0.78f
-                        game.cpuAimOffset = (Random.nextFloat() - 0.5f) * w * 0.11f
+                        game.cpuAimOffset = (Random.nextFloat() - 0.5f) * w * 0.085f
                         game.cpuThinkTimer = 0.08f
                     }
 
@@ -202,30 +202,45 @@ private fun PongGame() {
             val topY = inset + paddleH
             val bottomY = h - inset - paddleH
 
-            val ember = Color(0xFFFF6A24)
-            val ivory = Color(0xFFE9E2D6)
-            val rail = Color(0xFF51423A)
+            val ember = Color(0xFFB86A42)
+            val steel = Color(0xFF77736D)
+            val iron = Color(0xFF343537)
+            val rail = Color(0xFF625B54)
+            // Fine ash flecks, fixed in place so the texture does not shimmer.
+            for (i in 0 until 105) {
+                val x = ((i * 73 + 19) % 997) / 997f * w
+                val y = ((i * 151 + 47) % 991) / 991f * h
+                val r = if (i % 9 == 0) 1.35f.dp.toPx() else 0.65f.dp.toPx()
+                drawCircle(Color(0xFFB0A69A).copy(alpha = if (i % 5 == 0) 0.13f else 0.055f), r, Offset(x, y))
+            }
             drawLine(rail.copy(alpha = 0.8f), Offset(1.dp.toPx(), 0f), Offset(1.dp.toPx(), h), 1.dp.toPx())
             drawLine(rail.copy(alpha = 0.8f), Offset(w - 1.dp.toPx(), 0f), Offset(w - 1.dp.toPx(), h), 1.dp.toPx())
-            // Ashes court: subtle center seam and ember accents.
+            // A faint industrial court marking, almost lost in the soot.
             val centerY = h / 2f
             var dashY = 0f
             while (dashY < h) {
-                drawLine(Color(0xFF66564C).copy(alpha = 0.36f), Offset(w * 0.12f, dashY), Offset(w * 0.12f, dashY + 5.dp.toPx()), 1.dp.toPx())
-                drawLine(Color(0xFF66564C).copy(alpha = 0.36f), Offset(w * 0.88f, dashY), Offset(w * 0.88f, dashY + 5.dp.toPx()), 1.dp.toPx())
+                drawLine(Color(0xFF746A60).copy(alpha = 0.24f), Offset(w * 0.12f, dashY), Offset(w * 0.12f, dashY + 5.dp.toPx()), 1.dp.toPx())
+                drawLine(Color(0xFF746A60).copy(alpha = 0.24f), Offset(w * 0.88f, dashY), Offset(w * 0.88f, dashY + 5.dp.toPx()), 1.dp.toPx())
                 dashY += 13.dp.toPx()
             }
             var centerX = w * 0.08f
             while (centerX < w * 0.92f) {
-                drawLine(Color(0xFF8A6550).copy(alpha = 0.42f), Offset(centerX, centerY), Offset(centerX + 5.dp.toPx(), centerY), 1.dp.toPx())
+                drawLine(Color(0xFF8A796C).copy(alpha = 0.24f), Offset(centerX, centerY), Offset(centerX + 5.dp.toPx(), centerY), 1.dp.toPx())
                 centerX += 13.dp.toPx()
             }
-            drawRoundRect(ember.copy(alpha = 0.18f), Offset(game.cpuX - paddleW / 2f, inset - 2.dp.toPx()), androidx.compose.ui.geometry.Size(paddleW, paddleH + 4.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
-            drawRoundRect(ember.copy(alpha = 0.18f), Offset(game.playerX - paddleW / 2f, h - inset - paddleH - 2.dp.toPx()), androidx.compose.ui.geometry.Size(paddleW, paddleH + 4.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
-            drawRoundRect(ivory, Offset(game.cpuX - paddleW / 2f, inset), androidx.compose.ui.geometry.Size(paddleW, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
-            drawRoundRect(ivory, Offset(game.playerX - paddleW / 2f, h - inset - paddleH), androidx.compose.ui.geometry.Size(paddleW, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
-            drawRoundRect(ember, Offset(game.cpuX - paddleW * 0.12f, inset), androidx.compose.ui.geometry.Size(paddleW * 0.24f, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
-            drawRoundRect(ember, Offset(game.playerX - paddleW * 0.12f, h - inset - paddleH), androidx.compose.ui.geometry.Size(paddleW * 0.24f, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
+            val paddleSize = androidx.compose.ui.geometry.Size(paddleW, paddleH)
+            val paddleRadius = androidx.compose.ui.geometry.CornerRadius(paddleH / 2)
+            val cpuY = inset
+            val playerY = h - inset - paddleH
+            // Heavy, scorched-metal paddles with a narrow dull-orange heat seam.
+            drawRoundRect(ember.copy(alpha = 0.13f), Offset(game.cpuX - paddleW / 2f, cpuY - 2.dp.toPx()), androidx.compose.ui.geometry.Size(paddleW, paddleH + 4.dp.toPx()), paddleRadius)
+            drawRoundRect(iron, Offset(game.cpuX - paddleW / 2f, cpuY), paddleSize, paddleRadius)
+            drawRoundRect(steel.copy(alpha = 0.72f), Offset(game.cpuX - paddleW / 2f, cpuY), paddleSize, paddleRadius, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+            drawLine(ember, Offset(game.cpuX - paddleW * 0.39f, cpuY + paddleH / 2f), Offset(game.cpuX + paddleW * 0.39f, cpuY + paddleH / 2f), 1.3.dp.toPx())
+            drawRoundRect(ember.copy(alpha = 0.13f), Offset(game.playerX - paddleW / 2f, playerY - 2.dp.toPx()), androidx.compose.ui.geometry.Size(paddleW, paddleH + 4.dp.toPx()), paddleRadius)
+            drawRoundRect(iron, Offset(game.playerX - paddleW / 2f, playerY), paddleSize, paddleRadius)
+            drawRoundRect(steel.copy(alpha = 0.72f), Offset(game.playerX - paddleW / 2f, playerY), paddleSize, paddleRadius, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+            drawLine(ember, Offset(game.playerX - paddleW * 0.39f, playerY + paddleH / 2f), Offset(game.playerX + paddleW * 0.39f, playerY + paddleH / 2f), 1.3.dp.toPx())
             // Procedural fire trail: layered translucent particles, not a bitmap.
             for (particle in game.flameParticles) {
                 val progress = (particle.age / particle.lifetime).coerceIn(0f, 1f)
