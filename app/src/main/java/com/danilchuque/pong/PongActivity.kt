@@ -244,7 +244,7 @@ private fun PongGame() {
                 }
             }
 
-            // Hot core and orange halo around the ball.
+            // The fireball is the brightest point in the Ashes arena.
             drawCircle(Color(0xFFFF3D00).copy(alpha = 0.38f), ballR * 2.8f, Offset(game.ballX, game.ballY))
             drawCircle(Color(0xFFFF8F00).copy(alpha = 0.75f), ballR * 1.65f, Offset(game.ballX, game.ballY))
             drawCircle(Color(0xFFFFF2B0), ballR * 0.92f, Offset(game.ballX, game.ballY))
