@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -35,7 +36,7 @@ class PongActivity : ComponentActivity() {
     }
 }
 
-private val FieldColor = Color(0xFF202124)
+private val FieldColor = Color(0xFF141619)
 
 private data class FlameParticle(
     var x: Float,
@@ -81,8 +82,8 @@ private fun PongGame() {
         val paddleW = w * 0.23f
         val paddleH = 10f * density
         val ballR = 6f * density
-        val topY = 40f * density + paddleH
-        val bottomY = h - 40f * density - paddleH
+        val topY = 56f * density + paddleH
+        val bottomY = h - 56f * density - paddleH
         game.density = density
         if (!game.started) {
             game.playerX = w / 2f
@@ -109,7 +110,7 @@ private fun PongGame() {
                     // for the whole incoming shot. Its movement is acceleration-limited.
                     game.cpuThinkTimer -= dt
                     if (game.cpuThinkTimer <= 0f) {
-                        game.cpuThinkTimer = 0.075f
+                        game.cpuThinkTimer = 0.095f
                         if (game.vy < 0f) {
                             val predicted = predictIntercept(game, w, topY, bottomY, ballR, paddleW)
                             game.cpuTargetX = predicted + game.cpuAimOffset
@@ -118,10 +119,10 @@ private fun PongGame() {
                         }
                     }
                     val cpuDiff = game.cpuTargetX - game.cpuX
-                    val cpuDesiredVelocity = (cpuDiff * 2.35f).coerceIn(
-                        -375f * density, 375f * density
+                    val cpuDesiredVelocity = (cpuDiff * 2.15f).coerceIn(
+                        -350f * density, 350f * density
                     )
-                    val cpuAcceleration = 1650f * density * dt
+                    val cpuAcceleration = 1500f * density * dt
                     game.cpuVelocity += (cpuDesiredVelocity - game.cpuVelocity)
                         .coerceIn(-cpuAcceleration, cpuAcceleration)
                     if (abs(cpuDiff) < 2f * density && abs(game.cpuVelocity) < 8f * density) {
@@ -158,7 +159,7 @@ private fun PongGame() {
                         game.vy = -abs(game.vy)
                         val offset = ((game.ballX - game.playerX) / (paddleW / 2f)).coerceIn(-1f, 1f)
                         game.vx = offset * speed * 0.78f
-                        game.cpuAimOffset = (Random.nextFloat() - 0.5f) * w * 0.085f
+                        game.cpuAimOffset = (Random.nextFloat() - 0.5f) * w * 0.13f
                         game.cpuThinkTimer = 0.08f
                     }
 
@@ -197,15 +198,57 @@ private fun PongGame() {
             val h = size.height
             val paddleW = w * 0.23f
             val paddleH = 10.dp.toPx()
-            val inset = 40.dp.toPx()
+            val inset = 56.dp.toPx()
             val ballR = 6.dp.toPx()
             val topY = inset + paddleH
             val bottomY = h - inset - paddleH
 
-            val ember = Color(0xFFB86A42)
-            val steel = Color(0xFF77736D)
-            val iron = Color(0xFF343537)
-            val rail = Color(0xFF625B54)
+
+            // Furnace-lit atmosphere and a framed industrial court.
+            drawRect(brush = Brush.verticalGradient(listOf(
+                Color(0xFF29211E), Color(0xFF17191C), Color(0xFF14181B), Color(0xFF241E1B)
+            )))
+            drawRect(brush = Brush.radialGradient(
+                colors = listOf(Color(0xFFB6532B).copy(alpha = 0.16f), Color.Transparent),
+                center = Offset(w * 0.5f, h * 0.12f), radius = w * 0.85f
+            ))
+            drawRect(brush = Brush.radialGradient(
+                colors = listOf(Color(0xFFB6532B).copy(alpha = 0.12f), Color.Transparent),
+                center = Offset(w * 0.5f, h * 0.9f), radius = w * 0.85f
+            ))
+            val frameLeft = w * 0.075f
+            val frameRight = w * 0.925f
+            drawRoundRect(Color(0xFF080A0C).copy(alpha = 0.22f),
+                Offset(frameLeft, 10.dp.toPx()),
+                androidx.compose.ui.geometry.Size(frameRight - frameLeft, h - 20.dp.toPx()),
+                androidx.compose.ui.geometry.CornerRadius(14.dp.toPx()))
+            drawRoundRect(Color(0xFF9B705A).copy(alpha = 0.62f),
+                Offset(frameLeft, 10.dp.toPx()),
+                androidx.compose.ui.geometry.Size(frameRight - frameLeft, h - 20.dp.toPx()),
+                androidx.compose.ui.geometry.CornerRadius(14.dp.toPx()),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+            drawRoundRect(Color(0xFFB56B48).copy(alpha = 0.14f),
+                Offset(frameLeft + 4.dp.toPx(), 14.dp.toPx()),
+                androidx.compose.ui.geometry.Size(frameRight - frameLeft - 8.dp.toPx(), h - 28.dp.toPx()),
+                androidx.compose.ui.geometry.CornerRadius(11.dp.toPx()),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(0.7.dp.toPx()))
+            var guideY = 28.dp.toPx()
+            while (guideY < h - 28.dp.toPx()) {
+                drawLine(Color(0xFFC18A6B).copy(alpha = 0.28f),
+                    Offset(w * 0.105f, guideY), Offset(w * 0.105f, guideY + 9.dp.toPx()), 1.2.dp.toPx())
+                drawLine(Color(0xFFC18A6B).copy(alpha = 0.28f),
+                    Offset(w * 0.895f, guideY), Offset(w * 0.895f, guideY + 9.dp.toPx()), 1.2.dp.toPx())
+                guideY += 24.dp.toPx()
+            }
+            drawCircle(Color(0xFFB17A5D).copy(alpha = 0.16f), 38.dp.toPx(),
+                Offset(w / 2f, h / 2f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+            drawCircle(Color(0xFFB17A5D).copy(alpha = 0.10f), 29.dp.toPx(),
+                Offset(w / 2f, h / 2f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+
+            val ember = Color(0xFFFF7138)
+            val steel = Color(0xFFB7A99A)
+            val iron = Color(0xFFE9E0D2)
+            val rail = Color(0xFF9A715C)
             // Fine ash flecks, fixed in place so the texture does not shimmer.
             for (i in 0 until 105) {
                 val x = ((i * 73 + 19) % 997) / 997f * w
@@ -267,9 +310,9 @@ private fun PongGame() {
 
             drawIntoCanvas { canvas ->
                 val paint = android.graphics.Paint().apply {
-                    color = android.graphics.Color.argb(170, 233, 226, 214)
+                    color = android.graphics.Color.argb(220, 239, 228, 211)
                     textAlign = android.graphics.Paint.Align.CENTER
-                    textSize = 38.dp.toPx()
+                    textSize = 40.dp.toPx()
                     typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
                     isAntiAlias = true
                 }
@@ -289,7 +332,7 @@ private fun resetBall(game: GameState, w: Float, h: Float, towardPlayer: Boolean
     game.vy = if (towardPlayer) 760f * game.density else -760f * game.density
     game.cpuTargetX = game.cpuX
     game.cpuVelocity = 0f
-    game.cpuAimOffset = (Random.nextFloat() - 0.5f) * w * 0.11f
+    game.cpuAimOffset = (Random.nextFloat() - 0.5f) * w * 0.13f
     game.cpuThinkTimer = 0.08f
     game.pause = 0.65f
 }
