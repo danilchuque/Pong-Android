@@ -27,7 +27,7 @@ import kotlin.random.Random
 class PongActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val chrome = android.graphics.Color.rgb(53, 56, 61)
+        val chrome = android.graphics.Color.rgb(23, 25, 28)
         window.statusBarColor = chrome
         window.navigationBarColor = chrome
         window.decorView.systemUiVisibility = 0
@@ -35,7 +35,7 @@ class PongActivity : ComponentActivity() {
     }
 }
 
-private val FieldColor = Color(0xFF35383D)
+private val FieldColor = Color(0xFF17191C)
 
 private data class FlameParticle(
     var x: Float,
@@ -81,8 +81,8 @@ private fun PongGame() {
         val paddleW = w * 0.23f
         val paddleH = 10f * density
         val ballR = 6f * density
-        val topY = 34f * density + paddleH
-        val bottomY = h - 34f * density - paddleH
+        val topY = 40f * density + paddleH
+        val bottomY = h - 40f * density - paddleH
         game.density = density
         if (!game.started) {
             game.playerX = w / 2f
@@ -109,17 +109,19 @@ private fun PongGame() {
                     // for the whole incoming shot. Its movement is acceleration-limited.
                     game.cpuThinkTimer -= dt
                     if (game.cpuThinkTimer <= 0f) {
-                        game.cpuThinkTimer = 0.14f
+                        game.cpuThinkTimer = 0.08f
                         if (game.vy < 0f) {
                             val predicted = predictIntercept(game, w, topY, bottomY, ballR, paddleW)
                             game.cpuTargetX = predicted + game.cpuAimOffset
+                        } else {
+                            game.cpuTargetX = w / 2f
                         }
                     }
                     val cpuDiff = game.cpuTargetX - game.cpuX
-                    val cpuDesiredVelocity = (cpuDiff * 1.8f).coerceIn(
-                        -255f * density, 255f * density
+                    val cpuDesiredVelocity = (cpuDiff * 2.35f).coerceIn(
+                        -335f * density, 335f * density
                     )
-                    val cpuAcceleration = 950f * density * dt
+                    val cpuAcceleration = 1450f * density * dt
                     game.cpuVelocity += (cpuDesiredVelocity - game.cpuVelocity)
                         .coerceIn(-cpuAcceleration, cpuAcceleration)
                     if (abs(cpuDiff) < 2f * density && abs(game.cpuVelocity) < 8f * density) {
@@ -156,8 +158,8 @@ private fun PongGame() {
                         game.vy = -abs(game.vy)
                         val offset = ((game.ballX - game.playerX) / (paddleW / 2f)).coerceIn(-1f, 1f)
                         game.vx = offset * speed * 0.78f
-                        game.cpuAimOffset = (Random.nextFloat() - 0.5f) * paddleW * 0.75f
-                        game.cpuThinkTimer = 0.14f
+                        game.cpuAimOffset = (Random.nextFloat() - 0.5f) * w * 0.11f
+                        game.cpuThinkTimer = 0.08f
                     }
 
                     if (game.ballY < -ballR) {
@@ -195,15 +197,35 @@ private fun PongGame() {
             val h = size.height
             val paddleW = w * 0.23f
             val paddleH = 10.dp.toPx()
-            val inset = 34.dp.toPx()
+            val inset = 40.dp.toPx()
             val ballR = 6.dp.toPx()
             val topY = inset + paddleH
             val bottomY = h - inset - paddleH
 
-            drawLine(Color(0xFF747980), Offset(1.dp.toPx(), 0f), Offset(1.dp.toPx(), h), 2.dp.toPx())
-            drawLine(Color(0xFF747980), Offset(w - 1.dp.toPx(), 0f), Offset(w - 1.dp.toPx(), h), 2.dp.toPx())
-            drawRoundRect(Color(0xFFF2F2F0), Offset(game.cpuX - paddleW / 2f, inset), androidx.compose.ui.geometry.Size(paddleW, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
-            drawRoundRect(Color(0xFFF2F2F0), Offset(game.playerX - paddleW / 2f, h - inset - paddleH), androidx.compose.ui.geometry.Size(paddleW, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
+            val ember = Color(0xFFFF6A24)
+            val ivory = Color(0xFFE9E2D6)
+            val rail = Color(0xFF51423A)
+            drawLine(rail.copy(alpha = 0.8f), Offset(1.dp.toPx(), 0f), Offset(1.dp.toPx(), h), 1.dp.toPx())
+            drawLine(rail.copy(alpha = 0.8f), Offset(w - 1.dp.toPx(), 0f), Offset(w - 1.dp.toPx(), h), 1.dp.toPx())
+            // Ashes court: subtle center seam and ember accents.
+            val centerY = h / 2f
+            var dashY = 0f
+            while (dashY < h) {
+                drawLine(Color(0xFF66564C).copy(alpha = 0.36f), Offset(w * 0.12f, dashY), Offset(w * 0.12f, dashY + 5.dp.toPx()), 1.dp.toPx())
+                drawLine(Color(0xFF66564C).copy(alpha = 0.36f), Offset(w * 0.88f, dashY), Offset(w * 0.88f, dashY + 5.dp.toPx()), 1.dp.toPx())
+                dashY += 13.dp.toPx()
+            }
+            var centerX = w * 0.08f
+            while (centerX < w * 0.92f) {
+                drawLine(Color(0xFF8A6550).copy(alpha = 0.42f), Offset(centerX, centerY), Offset(centerX + 5.dp.toPx(), centerY), 1.dp.toPx())
+                centerX += 13.dp.toPx()
+            }
+            drawRoundRect(ember.copy(alpha = 0.18f), Offset(game.cpuX - paddleW / 2f, inset - 2.dp.toPx()), androidx.compose.ui.geometry.Size(paddleW, paddleH + 4.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
+            drawRoundRect(ember.copy(alpha = 0.18f), Offset(game.playerX - paddleW / 2f, h - inset - paddleH - 2.dp.toPx()), androidx.compose.ui.geometry.Size(paddleW, paddleH + 4.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
+            drawRoundRect(ivory, Offset(game.cpuX - paddleW / 2f, inset), androidx.compose.ui.geometry.Size(paddleW, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
+            drawRoundRect(ivory, Offset(game.playerX - paddleW / 2f, h - inset - paddleH), androidx.compose.ui.geometry.Size(paddleW, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
+            drawRoundRect(ember, Offset(game.cpuX - paddleW * 0.12f, inset), androidx.compose.ui.geometry.Size(paddleW * 0.24f, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
+            drawRoundRect(ember, Offset(game.playerX - paddleW * 0.12f, h - inset - paddleH), androidx.compose.ui.geometry.Size(paddleW * 0.24f, paddleH), androidx.compose.ui.geometry.CornerRadius(paddleH / 2))
             // Procedural fire trail: layered translucent particles, not a bitmap.
             for (particle in game.flameParticles) {
                 val progress = (particle.age / particle.lifetime).coerceIn(0f, 1f)
@@ -230,9 +252,9 @@ private fun PongGame() {
 
             drawIntoCanvas { canvas ->
                 val paint = android.graphics.Paint().apply {
-                    color = android.graphics.Color.argb(115, 245, 245, 245)
+                    color = android.graphics.Color.argb(170, 233, 226, 214)
                     textAlign = android.graphics.Paint.Align.CENTER
-                    textSize = 42.dp.toPx()
+                    textSize = 38.dp.toPx()
                     typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
                     isAntiAlias = true
                 }
@@ -252,8 +274,8 @@ private fun resetBall(game: GameState, w: Float, h: Float, towardPlayer: Boolean
     game.vy = if (towardPlayer) 760f * game.density else -760f * game.density
     game.cpuTargetX = game.cpuX
     game.cpuVelocity = 0f
-    game.cpuAimOffset = (Random.nextFloat() - 0.5f) * 0.23f * w * 0.75f
-    game.cpuThinkTimer = 0.14f
+    game.cpuAimOffset = (Random.nextFloat() - 0.5f) * w * 0.11f
+    game.cpuThinkTimer = 0.08f
     game.pause = 0.65f
 }
 
